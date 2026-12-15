@@ -94,7 +94,10 @@
     <string name="editor_action_uncheck_all">Снять все отметки</string>
     <string name="editor_action_delete_checked">Удалить выполненные</string>
     <string name="editor_action_category">Категория</string>
+    <string name="editor_action_share_nextcloud">Поделиться в Nextcloud</string>
     <string name="editor_action_delete_note">Удалить заметку</string>
+    <string name="editor_share_unsynced">Сначала сохраните и синхронизируйте заметку, чтобы поделиться ей в Nextcloud.</string>
+    <string name="editor_share_no_browser">Не найден браузер для открытия Nextcloud.</string>
 
     <!-- Accessibility -->
     <string name="cd_new_note">Создать заметку</string>

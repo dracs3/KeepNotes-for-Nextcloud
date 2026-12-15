@@ -374,4 +374,13 @@ class EditorViewModel @Inject constructor(
     fun toggleFavorite() {
         isFavorite.value = !isFavorite.value
     }
+
+    /**
+     * Resolves the Nextcloud Files sharing/details browser URL for the currently open note,
+     * or returns `null` if the note has not been saved and synced to the server yet.
+     */
+    suspend fun getShareInNextcloudUrl(): String? {
+        val currentId = noteId ?: return null
+        return repository.getNoteShareUrl(currentId)
+    }
 }

@@ -94,7 +94,10 @@
     <string name="editor_action_uncheck_all">Uncheck all items</string>
     <string name="editor_action_delete_checked">Delete checked items</string>
     <string name="editor_action_category">Category</string>
+    <string name="editor_action_share_nextcloud">Share in Nextcloud</string>
     <string name="editor_action_delete_note">Delete note</string>
+    <string name="editor_share_unsynced">Save and sync this note first to share it in Nextcloud.</string>
+    <string name="editor_share_no_browser">No browser app found to open Nextcloud.</string>
 
     <!-- Accessibility -->
     <string name="cd_new_note">Create note</string>

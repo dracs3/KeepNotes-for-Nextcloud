@@ -2,6 +2,7 @@ package com.keepnc.data.remote
 
 import com.keepnc.data.remote.dto.NoteCreateRequest
 import com.keepnc.data.remote.dto.NoteDto
+import com.keepnc.data.remote.dto.NotesSettingsDto
 import com.keepnc.data.remote.dto.NoteUpdateRequest
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -47,4 +48,8 @@ interface NotesApi {
     /** Delete a note permanently. Returns 200 with no body on success. */
     @DELETE("notes/{id}")
     suspend fun deleteNote(@Path("id") id: Long)
+
+    /** Fetch user's Nextcloud Notes settings (e.g. root notesPath folder). */
+    @GET("settings")
+    suspend fun getSettings(): NotesSettingsDto
 }

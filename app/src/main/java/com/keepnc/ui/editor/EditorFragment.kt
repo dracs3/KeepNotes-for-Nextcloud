@@ -1,5 +1,6 @@
 package com.keepnc.ui.editor
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.os.Bundle
 import android.text.Editable
@@ -19,6 +20,8 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.OnBackPressedCallback
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.net.toUri
 import androidx.core.view.MenuProvider
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
@@ -360,10 +363,32 @@ class EditorFragment : Fragment() {
                 .newInstance(viewModel.category.value)
                 .show(childFragmentManager, CategoryPickerBottomSheet.TAG)
         }
+        sheet.onShareInNextcloudClickListener = {
+            openNoteSharingInBrowser()
+        }
         sheet.onDeleteClickListener = {
             showDeleteConfirmationDialog()
         }
         sheet.show(childFragmentManager, EditorActionsBottomSheet.TAG)
+    }
+
+    private fun openNoteSharingInBrowser() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val shareUrl = viewModel.getShareInNextcloudUrl()
+            if (!isAdded || _binding == null) return@launch
+            if (shareUrl == null) {
+                Snackbar.make(binding.root, R.string.editor_share_unsynced, Snackbar.LENGTH_LONG).show()
+                return@launch
+            }
+            try {
+                CustomTabsIntent.Builder()
+                    .setShowTitle(true)
+                    .build()
+                    .launchUrl(requireContext(), shareUrl.toUri())
+            } catch (_: ActivityNotFoundException) {
+                Snackbar.make(binding.root, R.string.editor_share_no_browser, Snackbar.LENGTH_LONG).show()
+            }
+        }
     }
 
     // =========================================================================

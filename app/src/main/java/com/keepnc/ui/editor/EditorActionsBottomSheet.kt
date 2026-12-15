@@ -27,6 +27,7 @@ class EditorActionsBottomSheet : BottomSheetDialogFragment() {
     var onUncheckAllClickListener: (() -> Unit)? = null
     var onDeleteCheckedClickListener: (() -> Unit)? = null
     var onCategoryClickListener: (() -> Unit)? = null
+    var onShareInNextcloudClickListener: (() -> Unit)? = null
     var onDeleteClickListener: (() -> Unit)? = null
 
     override fun onCreateView(
@@ -82,6 +83,11 @@ class EditorActionsBottomSheet : BottomSheetDialogFragment() {
         binding.actionCategory.setOnClickListener {
             dismiss()
             onCategoryClickListener?.invoke()
+        }
+
+        binding.actionShareNextcloud.setOnClickListener {
+            dismiss()
+            onShareInNextcloudClickListener?.invoke()
         }
 
         binding.actionDelete.setOnClickListener {

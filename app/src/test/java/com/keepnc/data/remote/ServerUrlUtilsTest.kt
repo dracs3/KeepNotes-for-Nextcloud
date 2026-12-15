@@ -1,6 +1,7 @@
 package com.keepnc.data.remote
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ServerUrlUtilsTest {
@@ -91,5 +92,67 @@ class ServerUrlUtilsTest {
 
         assertEquals("https://example.com/index.php/login/v2/poll", ServerUrlUtils.reconcileUrl(base, returnedEndpoint))
         assertEquals("https://example.com", ServerUrlUtils.reconcileUrl(base, returnedServer))
+    }
+
+    @Test
+    fun `buildNoteShareUrl builds URL for root domain and default Notes folder`() {
+        val url = ServerUrlUtils.buildNoteShareUrl(
+            serverUrl = "https://example.com",
+            serverId = 42L
+        )
+        assertEquals(
+            "https://example.com/index.php/apps/files/files/42?dir=%2FNotes&opendetails=true",
+            url
+        )
+    }
+
+    @Test
+    fun `buildNoteShareUrl preserves subfolder and handles nested category and custom notesPath`() {
+        val url = ServerUrlUtils.buildNoteShareUrl(
+            serverUrl = "https://domain.name/nextcloud/",
+            serverId = 123L,
+            notesPath = "My Notes/Archive",
+            category = "Work/Q4 Plan"
+        )
+        assertEquals(
+            "https://domain.name/nextcloud/index.php/apps/files/files/123?dir=%2FMy%20Notes%2FArchive%2FWork%2FQ4%20Plan&opendetails=true",
+            url
+        )
+    }
+
+    @Test
+    fun `buildNoteShareUrl handles empty notesPath as Nextcloud root dir`() {
+        val url = ServerUrlUtils.buildNoteShareUrl(
+            serverUrl = "https://example.com",
+            serverId = 7L,
+            notesPath = "",
+            category = ""
+        )
+        assertEquals(
+            "https://example.com/index.php/apps/files/files/7?dir=%2F&opendetails=true",
+            url
+        )
+    }
+
+    @Test
+    fun `buildNoteShareUrl encodes non-ASCII category names`() {
+        val url = ServerUrlUtils.buildNoteShareUrl(
+            serverUrl = "https://example.com",
+            serverId = 9L,
+            notesPath = "Notes",
+            category = "Работа"
+        )
+        assertEquals(
+            "https://example.com/index.php/apps/files/files/9?dir=%2FNotes%2F%D0%A0%D0%B0%D0%B1%D0%BE%D1%82%D0%B0&opendetails=true",
+            url
+        )
+    }
+
+    @Test
+    fun `buildNoteShareUrl returns null for invalid serverUrl or serverId`() {
+        assertNull(ServerUrlUtils.buildNoteShareUrl("", 10L))
+        assertNull(ServerUrlUtils.buildNoteShareUrl("   ", 10L))
+        assertNull(ServerUrlUtils.buildNoteShareUrl("https://example.com", 0L))
+        assertNull(ServerUrlUtils.buildNoteShareUrl("https://example.com", -5L))
     }
 }

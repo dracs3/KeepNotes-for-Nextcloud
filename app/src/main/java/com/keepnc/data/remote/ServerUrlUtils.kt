@@ -8,6 +8,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  */
 object ServerUrlUtils {
 
+    const val DEFAULT_NOTES_PATH = "Notes"
+
     /**
      * Normalizes a server URL entered by the user or stored in preferences.
      * - Trims whitespace and trailing slashes.
@@ -105,5 +107,42 @@ object ServerUrlUtils {
         returnedHttpUrl.encodedQuery?.let { targetBuilder.encodedQuery(it) }
 
         return targetBuilder.build().toString().trimEnd('/')
+    }
+
+    /**
+     * Builds the Nextcloud Files browser URL that opens the file details / sharing
+     * sidebar for the given note (`opendetails=true`).
+     *
+     * Example:
+     * `https://example.com/index.php/apps/files/files/123?dir=%2FNotes%2FWork&opendetails=true`
+     */
+    fun buildNoteShareUrl(
+        serverUrl: String,
+        serverId: Long,
+        notesPath: String? = DEFAULT_NOTES_PATH,
+        category: String = ""
+    ): String? {
+        if (serverUrl.isBlank() || serverId <= 0L) return null
+
+        val cleanBase = normalizeServerUrl(serverUrl)
+        val baseHttpUrl = cleanBase.toHttpUrlOrNull() ?: return null
+
+        val effectiveNotesPath = notesPath ?: DEFAULT_NOTES_PATH
+        val dirSegments = buildList {
+            effectiveNotesPath.split('/').map { it.trim() }.filter { it.isNotEmpty() }.forEach(::add)
+            category.split('/').map { it.trim() }.filter { it.isNotEmpty() }.forEach(::add)
+        }
+        val dir = if (dirSegments.isEmpty()) "/" else "/" + dirSegments.joinToString("/")
+
+        return baseHttpUrl.newBuilder()
+            .addPathSegment("index.php")
+            .addPathSegment("apps")
+            .addPathSegment("files")
+            .addPathSegment("files")
+            .addPathSegment(serverId.toString())
+            .addQueryParameter("dir", dir)
+            .addQueryParameter("opendetails", "true")
+            .build()
+            .toString()
     }
 }

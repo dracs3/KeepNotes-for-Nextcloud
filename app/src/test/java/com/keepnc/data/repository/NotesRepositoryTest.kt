@@ -7,7 +7,9 @@ import com.keepnc.data.local.SyncStatus
 import com.keepnc.data.remote.NotesApi
 import com.keepnc.data.remote.dto.NoteCreateRequest
 import com.keepnc.data.remote.dto.NoteDto
+import com.keepnc.data.remote.dto.NotesSettingsDto
 import com.keepnc.data.remote.dto.NoteUpdateRequest
+import com.keepnc.data.settings.SettingsStorage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +21,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -174,6 +177,82 @@ class NotesRepositoryTest {
         assertTrue(999L in fakeApi.deletedNoteIds)
     }
 
+    @Test
+    fun `syncWithServer caches notesPath and clearAllLocalNotes resets it`() = runTest(testDispatcher) {
+        val settingsStorage = SettingsStorage()
+        val repoWithSettings = NotesRepository(
+            noteDao = fakeDao,
+            notesApi = fakeApi,
+            tokenStorage = FakeTokenStorage("https://cloud.example.com"),
+            settingsStorage = settingsStorage
+        ).apply { ioDispatcher = testDispatcher }
+
+        fakeApi.settingsResponse = NotesSettingsDto(notesPath = "CustomNotes")
+
+        val result = repoWithSettings.syncWithServer()
+        assertTrue(result.isSuccess)
+        assertEquals("CustomNotes", settingsStorage.getNotesPath())
+
+        repoWithSettings.clearAllLocalNotes()
+        assertNull(settingsStorage.getNotesPath())
+    }
+
+    @Test
+    fun `syncWithServer still succeeds when getSettings fails`() = runTest(testDispatcher) {
+        fakeApi.settingsError = RuntimeException("404 Not Found")
+        fakeApi.remoteNotes.add(NoteDto(id = 55L, title = "Note", content = "Body"))
+
+        val result = repository.syncWithServer()
+
+        assertTrue(result.isSuccess)
+        assertEquals(1, fakeDao.notes.size)
+    }
+
+    @Test
+    fun `getNoteShareUrl uses cached notesPath, fetches on demand when uncached, falls back on error, and returns null for unsynced`() = runTest(testDispatcher) {
+        val settingsStorage = SettingsStorage()
+        val repoWithSettings = NotesRepository(
+            noteDao = fakeDao,
+            notesApi = fakeApi,
+            tokenStorage = FakeTokenStorage("https://cloud.example.com/nc"),
+            settingsStorage = settingsStorage
+        ).apply { ioDispatcher = testDispatcher }
+
+        fakeDao.notes[1L] = NoteEntity(id = 1L, serverId = 321L, title = "Plan", category = "Work", syncStatus = SyncStatus.SYNCED)
+        fakeDao.notes[2L] = NoteEntity(id = 2L, serverId = null, title = "Local Draft", syncStatus = SyncStatus.DIRTY)
+
+        // Unsynced note returns null
+        assertNull(repoWithSettings.getNoteShareUrl(2L))
+
+        // Uncached notesPath fetches from settings endpoint once and caches it
+        fakeApi.settingsResponse = NotesSettingsDto(notesPath = "MyNotes")
+        val fetchedUrl = repoWithSettings.getNoteShareUrl(1L)
+        assertEquals(
+            "https://cloud.example.com/nc/index.php/apps/files/files/321?dir=%2FMyNotes%2FWork&opendetails=true",
+            fetchedUrl
+        )
+        assertEquals(1, fakeApi.getSettingsCalls)
+        assertEquals("MyNotes", settingsStorage.getNotesPath())
+
+        // Cached notesPath does not hit network again
+        val cachedUrl = repoWithSettings.getNoteShareUrl(1L)
+        assertEquals(fetchedUrl, cachedUrl)
+        assertEquals(1, fakeApi.getSettingsCalls)
+
+        // When uncached and getSettings fails, falls back to default "Notes"
+        settingsStorage.setNotesPath(null)
+        fakeApi.settingsError = RuntimeException("network error")
+        val fallbackUrl = repoWithSettings.getNoteShareUrl(1L)
+        assertEquals(
+            "https://cloud.example.com/nc/index.php/apps/files/files/321?dir=%2FNotes%2FWork&opendetails=true",
+            fallbackUrl
+        )
+    }
+
+    private class FakeTokenStorage(private val serverUrl: String?) : TokenStorage() {
+        override fun getServerUrl(): String? = serverUrl
+    }
+
     private class FakeNoteDao : NoteDao {
         val notes = mutableMapOf<Long, NoteEntity>()
 
@@ -214,6 +293,9 @@ class NotesRepositoryTest {
         val remoteNotes = mutableListOf<NoteDto>()
         val deletedNoteIds = mutableListOf<Long>()
         var getNotesCalls = 0
+        var getSettingsCalls = 0
+        var settingsResponse = NotesSettingsDto(notesPath = "Notes")
+        var settingsError: Throwable? = null
         var firstGetNotesGate: CompletableDeferred<Unit>? = null
         var createNoteGate: CompletableDeferred<Unit>? = null
         var updateNoteGate: CompletableDeferred<Unit>? = null
@@ -240,6 +322,11 @@ class NotesRepositoryTest {
         override suspend fun deleteNote(id: Long) {
             deletedNoteIds.add(id)
             remoteNotes.removeAll { it.id == id }
+        }
+        override suspend fun getSettings(): NotesSettingsDto {
+            getSettingsCalls++
+            settingsError?.let { throw it }
+            return settingsResponse
         }
     }
 }

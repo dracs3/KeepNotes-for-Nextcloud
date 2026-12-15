@@ -9,8 +9,10 @@ import com.keepnc.data.local.SyncStatus
 import com.keepnc.data.remote.NotesApi
 import com.keepnc.data.remote.dto.NoteCreateRequest
 import com.keepnc.data.remote.dto.NoteDto
+import com.keepnc.data.remote.dto.NotesSettingsDto
 import com.keepnc.data.remote.dto.NoteUpdateRequest
 import com.keepnc.data.repository.NotesRepository
+import com.keepnc.data.settings.SettingsStorage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,6 +27,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -668,6 +671,43 @@ class EditorViewModelTest {
         assertTrue(viewModel.hasChanges("Checklist", oldBaseline, "", false))
     }
 
+    @Test
+    fun `getShareInNextcloudUrl returns null for new or unsynced note and URL for synced note`() = runTest {
+        val fakeTokenStorage = object : TokenStorage() {
+            override fun getServerUrl(): String? = "https://cloud.example.com"
+        }
+        val settingsStorage = SettingsStorage().apply { setNotesPath("Notes") }
+        val repoWithServer = NotesRepository(fakeDao, fakeApi, fakeTokenStorage, settingsStorage).apply {
+            ioDispatcher = testDispatcher
+        }
+        val editorVm = EditorViewModel(repoWithServer, fakeDraftStorage)
+
+        // New note (noteId == null)
+        editorVm.loadNote(null)
+        assertNull(editorVm.getShareInNextcloudUrl())
+
+        // Unsynced note (serverId == null)
+        fakeDao.notes[1L] = NoteEntity(id = 1L, serverId = null, title = "Draft", syncStatus = SyncStatus.DIRTY)
+        editorVm.loadNote(1L)
+        advanceUntilIdle()
+        assertNull(editorVm.getShareInNextcloudUrl())
+
+        // Synced note
+        fakeDao.notes[2L] = NoteEntity(
+            id = 2L,
+            serverId = 77L,
+            title = "Shared",
+            category = "Team",
+            syncStatus = SyncStatus.SYNCED
+        )
+        editorVm.loadNote(2L)
+        advanceUntilIdle()
+        assertEquals(
+            "https://cloud.example.com/index.php/apps/files/files/77?dir=%2FNotes%2FTeam&opendetails=true",
+            editorVm.getShareInNextcloudUrl()
+        )
+    }
+
     private class FakeDraftStorage : DraftStorage(null) {
         val drafts = mutableMapOf<String, NoteDraft>()
 
@@ -745,5 +785,6 @@ class EditorViewModelTest {
         override suspend fun deleteNote(id: Long) {
             syncGate?.await()
         }
+        override suspend fun getSettings(): NotesSettingsDto = NotesSettingsDto(notesPath = "Notes")
     }
 }

@@ -15,6 +15,7 @@ import com.keepnc.data.local.SyncStatus
 import com.keepnc.data.remote.NotesApi
 import com.keepnc.data.remote.dto.NoteCreateRequest
 import com.keepnc.data.remote.dto.NoteDto
+import com.keepnc.data.remote.dto.NotesSettingsDto
 import com.keepnc.data.remote.dto.NoteUpdateRequest
 import com.keepnc.data.repository.NotesRepository
 import kotlinx.coroutines.Dispatchers
@@ -259,5 +260,6 @@ class LoginViewModelTest {
         override suspend fun createNote(note: NoteCreateRequest): NoteDto = NoteDto(id = 999L)
         override suspend fun updateNote(id: Long, note: NoteUpdateRequest): NoteDto = NoteDto(id = id)
         override suspend fun deleteNote(id: Long) {}
+        override suspend fun getSettings(): NotesSettingsDto = NotesSettingsDto(notesPath = "Notes")
     }
 }

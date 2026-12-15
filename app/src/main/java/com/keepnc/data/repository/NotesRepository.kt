@@ -5,10 +5,12 @@ import com.keepnc.data.local.NoteDao
 import com.keepnc.data.local.NoteEntity
 import com.keepnc.data.local.SyncStatus
 import com.keepnc.data.remote.NotesApi
+import com.keepnc.data.remote.ServerUrlUtils
 import com.keepnc.data.remote.dto.NoteCreateRequest
 import com.keepnc.data.remote.dto.NoteDto
 import com.keepnc.data.remote.dto.NoteUpdateRequest
 import com.keepnc.data.auth.TokenStorage
+import com.keepnc.data.settings.SettingsStorage
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.HttpException
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -43,8 +46,14 @@ import javax.inject.Singleton
 class NotesRepository @Inject constructor(
     private val noteDao: NoteDao,
     private val notesApi: NotesApi,
-    private val tokenStorage: TokenStorage
+    private val tokenStorage: TokenStorage,
+    private val settingsStorage: SettingsStorage
 ) {
+    constructor(
+        noteDao: NoteDao,
+        notesApi: NotesApi,
+        tokenStorage: TokenStorage
+    ) : this(noteDao, notesApi, tokenStorage, SettingsStorage())
     var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
     private val syncMutex = Mutex()
@@ -277,6 +286,17 @@ class NotesRepository @Inject constructor(
                     } else {
                         noteDao.deleteSyncedNotesNotIn(serverIds)
                     }
+
+                    // Step 5: Best-effort refresh of Nextcloud Notes settings (notesPath)
+                    runCatching {
+                        val remoteNotesPath = notesApi.getSettings().notesPath
+                        if (remoteNotesPath != null) {
+                            settingsStorage.setNotesPath(remoteNotesPath)
+                        }
+                    }.onFailure { e ->
+                        Log.w(tag, "Failed to refresh Nextcloud Notes settings: ${e.message}")
+                    }
+
                     Log.d(tag, "Sync completed successfully.")
                     Unit
                 }.onFailure { e ->
@@ -323,7 +343,38 @@ class NotesRepository @Inject constructor(
     suspend fun clearAllLocalNotes() = withContext(ioDispatcher) {
         syncMutex.withLock {
             noteDao.clearAll()
+            settingsStorage.setNotesPath(null)
         }
+    }
+
+    /**
+     * Resolves the Nextcloud Files sharing/details browser URL for a synced note,
+     * or returns `null` if the note is not synced yet or server URL is unavailable.
+     */
+    suspend fun getNoteShareUrl(localNoteId: Long): String? = withContext(ioDispatcher) {
+        val note = noteDao.getNoteById(localNoteId) ?: return@withContext null
+        val serverId = note.serverId ?: return@withContext null
+        val serverUrl = tokenStorage.getServerUrl()?.takeIf { it.isNotBlank() } ?: return@withContext null
+
+        var notesPath = settingsStorage.getNotesPath()
+        if (notesPath == null) {
+            val fetchedPath = withTimeoutOrNull(3_000L) {
+                runCatching { notesApi.getSettings().notesPath }.getOrNull()
+            }
+            if (fetchedPath != null) {
+                settingsStorage.setNotesPath(fetchedPath)
+                notesPath = fetchedPath
+            } else {
+                notesPath = ServerUrlUtils.DEFAULT_NOTES_PATH
+            }
+        }
+
+        ServerUrlUtils.buildNoteShareUrl(
+            serverUrl = serverUrl,
+            serverId = serverId,
+            notesPath = notesPath,
+            category = note.category
+        )
     }
 
     /**

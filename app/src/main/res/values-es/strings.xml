@@ -94,7 +94,10 @@
     <string name="editor_action_uncheck_all">Desmarcar todo</string>
     <string name="editor_action_delete_checked">Eliminar completados</string>
     <string name="editor_action_category">Categoría</string>
+    <string name="editor_action_share_nextcloud">Compartir en Nextcloud</string>
     <string name="editor_action_delete_note">Eliminar nota</string>
+    <string name="editor_share_unsynced">Guarda y sincroniza esta nota primero para compartirla en Nextcloud.</string>
+    <string name="editor_share_no_browser">No se encontró ningún navegador para abrir Nextcloud.</string>
 
     <!-- Accessibility -->
     <string name="cd_new_note">Crear nota</string>

@@ -49,3 +49,13 @@ data class NoteUpdateRequest(
     @SerializedName("category") val category: String = "",
     @SerializedName("favorite") val favorite: Boolean = false
 )
+
+/**
+ * Response body for GET /settings — Nextcloud Notes server settings.
+ */
+@Keep
+data class NotesSettingsDto(
+    @SerializedName("notesPath") val notesPath: String? = null,
+    @SerializedName("fileSuffix") val fileSuffix: String? = null,
+    @SerializedName("noteMode") val noteMode: String? = null
+)

@@ -3,6 +3,7 @@ package com.keepnc.data.settings
 import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -159,6 +160,20 @@ class SettingsStorageTest {
         storage.setStrikethroughCheckedInMarkdown(true)
         assertTrue(storage.isStrikethroughCheckedInMarkdown())
         assertTrue(storage.strikethroughCheckedInMarkdown.value)
+    }
+
+    @Test
+    fun `notesPath defaults to null and distinguishes empty root from null`() {
+        assertNull(storage.getNotesPath())
+
+        storage.setNotesPath("MyNotes")
+        assertEquals("MyNotes", storage.getNotesPath())
+
+        storage.setNotesPath("")
+        assertEquals("", storage.getNotesPath())
+
+        storage.setNotesPath(null)
+        assertNull(storage.getNotesPath())
     }
 
     private class FakeSharedPreferences : SharedPreferences {

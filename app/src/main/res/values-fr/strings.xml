@@ -94,7 +94,10 @@
     <string name="editor_action_uncheck_all">Tout décocher</string>
     <string name="editor_action_delete_checked">Supprimer les cochés</string>
     <string name="editor_action_category">Catégorie</string>
+    <string name="editor_action_share_nextcloud">Partager dans Nextcloud</string>
     <string name="editor_action_delete_note">Supprimer la note</string>
+    <string name="editor_share_unsynced">Enregistrez et synchronisez d\'abord cette note pour la partager dans Nextcloud.</string>
+    <string name="editor_share_no_browser">Aucun navigateur trouvé pour ouvrir Nextcloud.</string>
 
     <!-- Accessibility -->
     <string name="cd_new_note">Créer une note</string>

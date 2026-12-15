@@ -19,6 +19,9 @@ import javax.inject.Singleton
 open class SettingsStorage {
     private val context: Context?
     private val injectedPrefs: SharedPreferences?
+    private var inMemoryNotesPath: String? = null
+    private val hasBackingPrefs: Boolean
+        get() = injectedPrefs != null || context != null
 
     @Inject
     constructor(@ApplicationContext context: Context) {
@@ -156,6 +159,19 @@ open class SettingsStorage {
         _strikethroughCheckedInMarkdown.value = enabled
     }
 
+    open fun getNotesPath(): String? =
+        if (hasBackingPrefs) prefs.getString(KEY_NOTES_PATH, null) else inMemoryNotesPath
+
+    open fun setNotesPath(notesPath: String?) {
+        if (hasBackingPrefs) {
+            prefs.edit().apply {
+                if (notesPath == null) remove(KEY_NOTES_PATH) else putString(KEY_NOTES_PATH, notesPath)
+            }.apply()
+        } else {
+            inMemoryNotesPath = notesPath
+        }
+    }
+
     companion object {
         const val PREFS_NAME = "keepnc_user_settings"
         const val KEY_CONFIRM_SAVE_ON_EXIT = "confirm_save_on_exit"
@@ -166,6 +182,7 @@ open class SettingsStorage {
         const val KEY_APP_THEME = "app_theme"
         const val KEY_MOVE_CHECKED_TO_BOTTOM = "move_checked_to_bottom"
         const val KEY_STRIKETHROUGH_CHECKED_IN_MARKDOWN = "strikethrough_checked_in_markdown"
+        const val KEY_NOTES_PATH = "server_notes_path"
         const val DEFAULT_CONFIRM_SAVE_ON_EXIT = true
         const val DEFAULT_CONFIRM_DELETE_NOTE = true
         const val DEFAULT_APP_LOCK_ENABLED = false

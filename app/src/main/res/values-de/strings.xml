@@ -94,7 +94,10 @@
     <string name="editor_action_uncheck_all">Alle abwählen</string>
     <string name="editor_action_delete_checked">Erledigte löschen</string>
     <string name="editor_action_category">Kategorie</string>
+    <string name="editor_action_share_nextcloud">In Nextcloud teilen</string>
     <string name="editor_action_delete_note">Notiz löschen</string>
+    <string name="editor_share_unsynced">Speichere und synchronisiere diese Notiz zuerst, um sie in Nextcloud zu teilen.</string>
+    <string name="editor_share_no_browser">Kein Browser zum Öffnen von Nextcloud gefunden.</string>
 
     <!-- Accessibility -->
     <string name="cd_new_note">Notiz erstellen</string>
