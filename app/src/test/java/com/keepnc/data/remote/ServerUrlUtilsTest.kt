@@ -101,7 +101,7 @@ class ServerUrlUtilsTest {
             serverId = 42L
         )
         assertEquals(
-            "https://example.com/index.php/apps/files/files/42?dir=%2FNotes&opendetails=true",
+            "https://example.com/apps/files/files/42?dir=%2FNotes&editing=false&opendetails=true",
             url
         )
     }
@@ -115,7 +115,7 @@ class ServerUrlUtilsTest {
             category = "Work/Q4 Plan"
         )
         assertEquals(
-            "https://domain.name/nextcloud/index.php/apps/files/files/123?dir=%2FMy%20Notes%2FArchive%2FWork%2FQ4%20Plan&opendetails=true",
+            "https://domain.name/nextcloud/apps/files/files/123?dir=%2FMy%20Notes%2FArchive%2FWork%2FQ4%20Plan&editing=false&opendetails=true",
             url
         )
     }
@@ -129,7 +129,7 @@ class ServerUrlUtilsTest {
             category = ""
         )
         assertEquals(
-            "https://example.com/index.php/apps/files/files/7?dir=%2F&opendetails=true",
+            "https://example.com/apps/files/files/7?dir=%2F&editing=false&opendetails=true",
             url
         )
     }
@@ -143,7 +143,7 @@ class ServerUrlUtilsTest {
             category = "Работа"
         )
         assertEquals(
-            "https://example.com/index.php/apps/files/files/9?dir=%2FNotes%2F%D0%A0%D0%B0%D0%B1%D0%BE%D1%82%D0%B0&opendetails=true",
+            "https://example.com/apps/files/files/9?dir=%2FNotes%2F%D0%A0%D0%B0%D0%B1%D0%BE%D1%82%D0%B0&editing=false&opendetails=true",
             url
         )
     }

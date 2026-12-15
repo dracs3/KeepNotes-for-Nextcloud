@@ -703,7 +703,7 @@ class EditorViewModelTest {
         editorVm.loadNote(2L)
         advanceUntilIdle()
         assertEquals(
-            "https://cloud.example.com/index.php/apps/files/files/77?dir=%2FNotes%2FTeam&opendetails=true",
+            "https://cloud.example.com/apps/files/files/77?dir=%2FNotes%2FTeam&editing=false&opendetails=true",
             editorVm.getShareInNextcloudUrl()
         )
     }

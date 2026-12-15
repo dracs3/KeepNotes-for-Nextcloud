@@ -228,7 +228,7 @@ class NotesRepositoryTest {
         fakeApi.settingsResponse = NotesSettingsDto(notesPath = "MyNotes")
         val fetchedUrl = repoWithSettings.getNoteShareUrl(1L)
         assertEquals(
-            "https://cloud.example.com/nc/index.php/apps/files/files/321?dir=%2FMyNotes%2FWork&opendetails=true",
+            "https://cloud.example.com/nc/apps/files/files/321?dir=%2FMyNotes%2FWork&editing=false&opendetails=true",
             fetchedUrl
         )
         assertEquals(1, fakeApi.getSettingsCalls)
@@ -244,7 +244,7 @@ class NotesRepositoryTest {
         fakeApi.settingsError = RuntimeException("network error")
         val fallbackUrl = repoWithSettings.getNoteShareUrl(1L)
         assertEquals(
-            "https://cloud.example.com/nc/index.php/apps/files/files/321?dir=%2FNotes%2FWork&opendetails=true",
+            "https://cloud.example.com/nc/apps/files/files/321?dir=%2FNotes%2FWork&editing=false&opendetails=true",
             fallbackUrl
         )
     }

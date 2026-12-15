@@ -111,10 +111,10 @@ object ServerUrlUtils {
 
     /**
      * Builds the Nextcloud Files browser URL that opens the file details / sharing
-     * sidebar for the given note (`opendetails=true`).
+     * sidebar for the given note (`editing=false&opendetails=true`).
      *
      * Example:
-     * `https://example.com/index.php/apps/files/files/123?dir=%2FNotes%2FWork&opendetails=true`
+     * `https://example.com/apps/files/files/123?dir=%2FNotes%2FWork&editing=false&opendetails=true`
      */
     fun buildNoteShareUrl(
         serverUrl: String,
@@ -135,12 +135,12 @@ object ServerUrlUtils {
         val dir = if (dirSegments.isEmpty()) "/" else "/" + dirSegments.joinToString("/")
 
         return baseHttpUrl.newBuilder()
-            .addPathSegment("index.php")
             .addPathSegment("apps")
             .addPathSegment("files")
             .addPathSegment("files")
             .addPathSegment(serverId.toString())
             .addQueryParameter("dir", dir)
+            .addQueryParameter("editing", "false")
             .addQueryParameter("opendetails", "true")
             .build()
             .toString()
