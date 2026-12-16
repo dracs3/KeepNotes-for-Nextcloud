@@ -118,6 +118,8 @@
     <string name="settings_move_checked_desc">Mover automaticamente os itens marcados para a secção inferior.</string>
     <string name="settings_strikethrough_checked_title">Riscar concluídos em Markdown</string>
     <string name="settings_strikethrough_checked_desc">Envolver os itens marcados com ~~tis~~ para também aparecerem riscados no Nextcloud Web.</string>
+    <string name="settings_share_nextcloud_title">Partilhar no Nextcloud</string>
+    <string name="settings_share_nextcloud_desc">Mostrar uma opção no menu da nota para abrir o painel de partilha no Nextcloud no navegador.</string>
     <!-- Appearance -->
     <string name="settings_section_appearance">Aparência</string>
     <string name="settings_theme_title">Tema da aplicação</string>

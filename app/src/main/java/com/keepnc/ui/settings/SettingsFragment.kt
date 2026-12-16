@@ -66,6 +66,10 @@ class SettingsFragment : Fragment() {
             viewModel.setStrikethroughCheckedInMarkdown(!binding.switchStrikethroughChecked.isChecked)
         }
 
+        binding.rowShowShareInNextcloud.setOnClickListener {
+            viewModel.setShowShareInNextcloud(!binding.switchShowShareInNextcloud.isChecked)
+        }
+
         binding.rowAppTheme.setOnClickListener {
             showThemeDialog()
         }
@@ -213,6 +217,11 @@ class SettingsFragment : Fragment() {
                 launch {
                     viewModel.strikethroughCheckedInMarkdown.collect { isChecked ->
                         binding.switchStrikethroughChecked.isChecked = isChecked
+                    }
+                }
+                launch {
+                    viewModel.showShareInNextcloud.collect { isChecked ->
+                        binding.switchShowShareInNextcloud.isChecked = isChecked
                     }
                 }
                 launch {

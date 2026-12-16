@@ -118,6 +118,8 @@
     <string name="settings_move_checked_desc">Abgehakte Einträge automatisch in den unteren Bereich verschieben.</string>
     <string name="settings_strikethrough_checked_title">Erledigte in Markdown durchstreichen</string>
     <string name="settings_strikethrough_checked_desc">Abgehakte Einträge mit ~~Tilden~~ umschließen, damit sie auch in Nextcloud Web durchgestrichen sind.</string>
+    <string name="settings_share_nextcloud_title">In Nextcloud teilen</string>
+    <string name="settings_share_nextcloud_desc">Einen Eintrag im Notizmenü anzeigen, um das Teilen-Fenster in Nextcloud im Browser zu öffnen.</string>
     <!-- Appearance -->
     <string name="settings_section_appearance">Erscheinungsbild</string>
     <string name="settings_theme_title">App-Design</string>

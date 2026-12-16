@@ -27,6 +27,7 @@ class SettingsViewModel @Inject constructor(
     val moveCheckedToBottom: StateFlow<Boolean> = settingsStorage.moveCheckedToBottom
     val strikethroughCheckedInMarkdown: StateFlow<Boolean> =
         settingsStorage.strikethroughCheckedInMarkdown
+    val showShareInNextcloud: StateFlow<Boolean> = settingsStorage.showShareInNextcloud
     val appTheme: StateFlow<AppTheme> = settingsStorage.appTheme
     val editorFontSize: StateFlow<FontSizePreset> = settingsStorage.editorFontSize
     val cardFontSize: StateFlow<FontSizePreset> = settingsStorage.cardFontSize
@@ -52,6 +53,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setStrikethroughCheckedInMarkdown(enabled: Boolean) {
         settingsStorage.setStrikethroughCheckedInMarkdown(enabled)
+    }
+
+    fun setShowShareInNextcloud(enabled: Boolean) {
+        settingsStorage.setShowShareInNextcloud(enabled)
     }
 
     fun setAppTheme(theme: AppTheme) {

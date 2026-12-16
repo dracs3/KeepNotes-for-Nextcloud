@@ -45,6 +45,7 @@ class EditorActionsBottomSheet : BottomSheetDialogFragment() {
         val isChecklistMode = arguments?.getBoolean(ARG_IS_CHECKLIST_MODE) ?: false
         val isFullChecklist = arguments?.getBoolean(ARG_IS_FULL_CHECKLIST) ?: false
         val hasCheckedItems = arguments?.getBoolean(ARG_HAS_CHECKED_ITEMS) ?: false
+        val showShareInNextcloud = arguments?.getBoolean(ARG_SHOW_SHARE_IN_NEXTCLOUD) ?: false
 
         binding.tvToggleCheckboxes.text = getString(
             when {
@@ -59,6 +60,8 @@ class EditorActionsBottomSheet : BottomSheetDialogFragment() {
             if (isChecklistMode && hasCheckedItems) View.VISIBLE else View.GONE
         binding.actionDeleteChecked.visibility =
             if (isChecklistMode && hasCheckedItems) View.VISIBLE else View.GONE
+        binding.actionShareNextcloud.visibility =
+            if (showShareInNextcloud) View.VISIBLE else View.GONE
 
         binding.actionToggleCheckboxes.setOnClickListener {
             dismiss()
@@ -106,17 +109,20 @@ class EditorActionsBottomSheet : BottomSheetDialogFragment() {
         private const val ARG_IS_CHECKLIST_MODE = "is_checklist_mode"
         private const val ARG_IS_FULL_CHECKLIST = "is_full_checklist"
         private const val ARG_HAS_CHECKED_ITEMS = "has_checked_items"
+        private const val ARG_SHOW_SHARE_IN_NEXTCLOUD = "show_share_in_nextcloud"
 
         fun newInstance(
             isChecklistMode: Boolean,
             isFullChecklist: Boolean,
-            hasCheckedItems: Boolean
+            hasCheckedItems: Boolean,
+            showShareInNextcloud: Boolean = false
         ): EditorActionsBottomSheet {
             return EditorActionsBottomSheet().apply {
                 arguments = bundleOf(
                     ARG_IS_CHECKLIST_MODE to isChecklistMode,
                     ARG_IS_FULL_CHECKLIST to isFullChecklist,
-                    ARG_HAS_CHECKED_ITEMS to hasCheckedItems
+                    ARG_HAS_CHECKED_ITEMS to hasCheckedItems,
+                    ARG_SHOW_SHARE_IN_NEXTCLOUD to showShareInNextcloud
                 )
             }
         }

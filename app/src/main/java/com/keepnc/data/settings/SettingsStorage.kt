@@ -92,6 +92,15 @@ open class SettingsStorage {
         _strikethroughCheckedInMarkdown.asStateFlow()
     }
 
+    private val _showShareInNextcloud: MutableStateFlow<Boolean> by lazy {
+        MutableStateFlow(
+            prefs.getBoolean(KEY_SHOW_SHARE_IN_NEXTCLOUD, DEFAULT_SHOW_SHARE_IN_NEXTCLOUD)
+        )
+    }
+    open val showShareInNextcloud: StateFlow<Boolean> by lazy {
+        _showShareInNextcloud.asStateFlow()
+    }
+
     open fun isConfirmSaveOnExit(): Boolean =
         prefs.getBoolean(KEY_CONFIRM_SAVE_ON_EXIT, DEFAULT_CONFIRM_SAVE_ON_EXIT)
 
@@ -159,6 +168,14 @@ open class SettingsStorage {
         _strikethroughCheckedInMarkdown.value = enabled
     }
 
+    open fun isShowShareInNextcloud(): Boolean =
+        prefs.getBoolean(KEY_SHOW_SHARE_IN_NEXTCLOUD, DEFAULT_SHOW_SHARE_IN_NEXTCLOUD)
+
+    open fun setShowShareInNextcloud(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SHOW_SHARE_IN_NEXTCLOUD, enabled).apply()
+        _showShareInNextcloud.value = enabled
+    }
+
     open fun getNotesPath(): String? =
         if (hasBackingPrefs) prefs.getString(KEY_NOTES_PATH, null) else inMemoryNotesPath
 
@@ -182,11 +199,13 @@ open class SettingsStorage {
         const val KEY_APP_THEME = "app_theme"
         const val KEY_MOVE_CHECKED_TO_BOTTOM = "move_checked_to_bottom"
         const val KEY_STRIKETHROUGH_CHECKED_IN_MARKDOWN = "strikethrough_checked_in_markdown"
+        const val KEY_SHOW_SHARE_IN_NEXTCLOUD = "show_share_in_nextcloud"
         const val KEY_NOTES_PATH = "server_notes_path"
         const val DEFAULT_CONFIRM_SAVE_ON_EXIT = true
         const val DEFAULT_CONFIRM_DELETE_NOTE = true
         const val DEFAULT_APP_LOCK_ENABLED = false
         const val DEFAULT_MOVE_CHECKED_TO_BOTTOM = true
         const val DEFAULT_STRIKETHROUGH_CHECKED_IN_MARKDOWN = true
+        const val DEFAULT_SHOW_SHARE_IN_NEXTCLOUD = false
     }
 }

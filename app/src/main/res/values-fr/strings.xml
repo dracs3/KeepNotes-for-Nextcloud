@@ -118,6 +118,8 @@
     <string name="settings_move_checked_desc">Déplacer automatiquement les éléments cochés vers la section inférieure.</string>
     <string name="settings_strikethrough_checked_title">Barrer les éléments cochés en Markdown</string>
     <string name="settings_strikethrough_checked_desc">Entourer les éléments cochés de ~~tildes~~ pour qu\'ils soient aussi barrés dans Nextcloud Web.</string>
+    <string name="settings_share_nextcloud_title">Partager dans Nextcloud</string>
+    <string name="settings_share_nextcloud_desc">Afficher dans le menu de la note une option pour ouvrir le panneau de partage dans Nextcloud via le navigateur.</string>
     <!-- Appearance -->
     <string name="settings_section_appearance">Apparence</string>
     <string name="settings_theme_title">Thème de l\'application</string>

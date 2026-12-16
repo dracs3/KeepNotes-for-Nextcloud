@@ -334,7 +334,8 @@ class EditorFragment : Fragment() {
         val sheet = EditorActionsBottomSheet.newInstance(
             isChecklistMode = isChecklistMode,
             isFullChecklist = isFullChecklist,
-            hasCheckedItems = hasCheckedItems
+            hasCheckedItems = hasCheckedItems,
+            showShareInNextcloud = settingsStorage.isShowShareInNextcloud()
         )
         sheet.onToggleCheckboxesListener = {
             toggleChecklistMode()

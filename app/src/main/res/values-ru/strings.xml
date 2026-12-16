@@ -118,6 +118,8 @@
     <string name="settings_move_checked_desc">Автоматически переносить отмеченные пункты списка в нижнюю секцию.</string>
     <string name="settings_strikethrough_checked_title">Зачёркивать выполненные в Markdown</string>
     <string name="settings_strikethrough_checked_desc">Оборачивать отмеченные пункты в ~~тильды~~, чтобы они были зачёркнуты и в веб-версии Nextcloud.</string>
+    <string name="settings_share_nextcloud_title">Поделиться в Nextcloud</string>
+    <string name="settings_share_nextcloud_desc">Показывать в меню заметки пункт для открытия панели доступа в Nextcloud в браузере.</string>
     <!-- Appearance -->
     <string name="settings_section_appearance">Оформление</string>
     <string name="settings_theme_title">Тема оформления</string>

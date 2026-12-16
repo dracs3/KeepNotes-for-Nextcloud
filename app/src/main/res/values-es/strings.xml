@@ -118,6 +118,8 @@
     <string name="settings_move_checked_desc">Mover automáticamente los elementos marcados a la sección inferior.</string>
     <string name="settings_strikethrough_checked_title">Tachar completados en Markdown</string>
     <string name="settings_strikethrough_checked_desc">Envolver los elementos marcados con ~~virgulillas~~ para verlos tachados también en Nextcloud Web.</string>
+    <string name="settings_share_nextcloud_title">Compartir en Nextcloud</string>
+    <string name="settings_share_nextcloud_desc">Mostrar una opción en el menú de la nota para abrir su panel de uso compartido en Nextcloud en el navegador.</string>
     <!-- Appearance -->
     <string name="settings_section_appearance">Apariencia</string>
     <string name="settings_theme_title">Tema de la aplicación</string>

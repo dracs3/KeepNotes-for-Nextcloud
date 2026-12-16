@@ -176,6 +176,22 @@ class SettingsStorageTest {
         assertNull(storage.getNotesPath())
     }
 
+    @Test
+    fun `showShareInNextcloud defaults to false and updates preference and stateflow`() {
+        assertFalse(storage.isShowShareInNextcloud())
+        assertFalse(storage.showShareInNextcloud.value)
+
+        storage.setShowShareInNextcloud(true)
+        assertTrue(storage.isShowShareInNextcloud())
+        assertTrue(storage.showShareInNextcloud.value)
+        assertTrue(fakePrefs.getBoolean(SettingsStorage.KEY_SHOW_SHARE_IN_NEXTCLOUD, false))
+
+        storage.setShowShareInNextcloud(false)
+        assertFalse(storage.isShowShareInNextcloud())
+        assertFalse(storage.showShareInNextcloud.value)
+        assertFalse(fakePrefs.getBoolean(SettingsStorage.KEY_SHOW_SHARE_IN_NEXTCLOUD, true))
+    }
+
     private class FakeSharedPreferences : SharedPreferences {
         private val values = mutableMapOf<String, Any?>()
 
