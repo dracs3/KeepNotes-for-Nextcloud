@@ -22,8 +22,9 @@ import javax.inject.Singleton
 class ClientCertManager @Inject constructor(
     private val settingsStorage: SettingsStorage,
     private val tls: ClientCertTls,
-    private val connectionPool: ConnectionPool
-) {
+    private val connectionPool: ConnectionPool,
+    private val keyChain: KeyChainSource
+) : ClientCertDiagnostics {
     /** App-wide scope: a selection must be applied even if the calling screen is gone by then. */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -47,5 +48,15 @@ class ClientCertManager @Inject constructor(
      */
     fun setSelectedAliasAsync(alias: String?) {
         scope.launch { setSelectedAlias(alias) }
+    }
+
+    /** Checks (off the main thread) whether the selected certificate's key is still readable. */
+    override suspend fun diagnoseAccessDenied(): AccessDeniedReason = withContext(Dispatchers.IO) {
+        val alias = getSelectedAlias() ?: return@withContext AccessDeniedReason.NoCertificateSelected
+        if (keyChain.getPrivateKey(alias) == null) {
+            AccessDeniedReason.CertificateUnavailable(alias)
+        } else {
+            AccessDeniedReason.CertificateRejected(alias)
+        }
     }
 }

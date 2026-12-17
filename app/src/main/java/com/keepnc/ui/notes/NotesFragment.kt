@@ -63,6 +63,7 @@ class NotesFragment : Fragment() {
     private lateinit var selectionBackCallback: OnBackPressedCallback
 
     companion object {
+        private const val ERROR_SNACKBAR_DURATION_MS = 8_000
         const val ARG_FILTER_TYPE = "filter_type"
         const val ARG_FILTER_VALUE = "filter_value"
 
@@ -204,8 +205,11 @@ class NotesFragment : Fragment() {
         }
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.syncError.collect { errorMsg ->
-                    Snackbar.make(binding.root, errorMsg, Snackbar.LENGTH_LONG).show()
+                viewModel.syncError.collect { error ->
+                    // Errors can be multi-sentence hints (e.g. client certificate): give them room and time
+                    Snackbar.make(binding.root, error.asString(requireContext()), ERROR_SNACKBAR_DURATION_MS)
+                        .setTextMaxLines(6)
+                        .show()
                 }
             }
         }

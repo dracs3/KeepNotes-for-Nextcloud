@@ -171,4 +171,9 @@
     <string name="client_cert_remove">Remove</string>
     <string name="client_cert_removed">Client certificate removed</string>
     <string name="client_cert_dialog_message">Currently used: %1$s</string>
+    <string name="client_cert_error_none_login">The server denied access (HTTP 403). If it requires a client certificate, choose one under “Advanced options”.</string>
+    <string name="client_cert_error_none_app">The server denied access (HTTP 403). If it requires a client certificate, choose one in Settings.</string>
+    <string name="client_cert_error_unavailable">The client certificate “%1$s” is no longer available (deleted or access revoked). Please choose it again.</string>
+    <string name="client_cert_error_rejected">The server denied access although the client certificate “%1$s” was sent (HTTP 403). Check that the server accepts this certificate.</string>
+    <string name="error_tls_failed">Secure connection failed: %1$s. Check the server certificate and, if required, your client certificate.</string>
 </resources>

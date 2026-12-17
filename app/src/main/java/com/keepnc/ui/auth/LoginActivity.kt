@@ -187,11 +187,14 @@ class LoginActivity : AppCompatActivity() {
             is LoginState.Error -> {
                 lastLaunchedLoginUrl = null
                 val text = if (state.messageRes != null) {
-                    getString(state.messageRes)
+                    getString(state.messageRes, *state.formatArgs.toTypedArray())
                 } else {
                     state.message ?: getString(R.string.error_generic)
                 }
-                Snackbar.make(binding.root, text, Snackbar.LENGTH_LONG).show()
+                // Errors can be multi-sentence hints (e.g. client certificate): give them room and time
+                Snackbar.make(binding.root, text, ERROR_SNACKBAR_DURATION_MS)
+                    .setTextMaxLines(6)
+                    .show()
             }
         }
     }
@@ -242,5 +245,6 @@ class LoginActivity : AppCompatActivity() {
 
     private companion object {
         const val KEY_ADVANCED_EXPANDED = "login_advanced_expanded"
+        const val ERROR_SNACKBAR_DURATION_MS = 8_000
     }
 }

@@ -1,5 +1,6 @@
 package com.keepnc.data.auth
 
+import com.keepnc.data.remote.HttpStatusException
 import com.google.gson.Gson
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -47,6 +48,21 @@ class LoginFlowServiceTest {
             .message("Status $code")
             .body(json.toResponseBody("application/json".toMediaType()))
             .build()
+    }
+
+    @Test
+    fun `initiateLoginFlow throws HttpStatusException with the status code on 403`() = runTest {
+        val client = OkHttpClient.Builder()
+            .addInterceptor(Interceptor { chain -> jsonResponse(chain, 403, "Forbidden") })
+            .build()
+        val service = LoginFlowService(client, gson)
+
+        try {
+            service.initiateLoginFlow("https://cloud.example.com")
+            fail("Expected HttpStatusException")
+        } catch (e: HttpStatusException) {
+            assertEquals(403, e.code)
+        }
     }
 
     @Test

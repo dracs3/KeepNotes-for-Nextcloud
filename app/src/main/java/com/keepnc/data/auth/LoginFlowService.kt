@@ -3,6 +3,7 @@ package com.keepnc.data.auth
 import androidx.annotation.Keep
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
+import com.keepnc.data.remote.HttpStatusException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -93,7 +94,7 @@ open class LoginFlowService(
 
             val responseBody = httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    throw IllegalStateException("Server returned ${response.code}: ${response.message}")
+                    throw HttpStatusException(response.code, "Server returned ${response.code}: ${response.message}")
                 }
                 response.body?.string() ?: throw IllegalStateException("Empty response from server")
             }
@@ -183,7 +184,7 @@ open class LoginFlowService(
                     waitForNextPoll(pollTriggerChannel, 3000L)
                 }
                 else -> {
-                    throw IllegalStateException("Unexpected poll response: $code")
+                    throw HttpStatusException(code ?: -1, "Unexpected poll response: $code")
                 }
             }
         }

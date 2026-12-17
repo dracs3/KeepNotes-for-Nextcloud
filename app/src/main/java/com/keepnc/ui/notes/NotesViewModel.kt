@@ -3,6 +3,9 @@ package com.keepnc.ui.notes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.keepnc.data.repository.NotesRepository
+import com.keepnc.data.tls.ClientCertDiagnostics
+import com.keepnc.ui.UiText
+import com.keepnc.ui.tls.ConnectionErrorMessages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,7 +27,8 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class NotesViewModel @Inject constructor(
-    private val repository: NotesRepository
+    private val repository: NotesRepository,
+    private val clientCertDiagnostics: ClientCertDiagnostics
 ) : ViewModel() {
 
     private val _filter = MutableStateFlow<NotesFilter>(NotesFilter.All)
@@ -38,8 +42,8 @@ class NotesViewModel @Inject constructor(
 
     val isSyncing: StateFlow<Boolean> = repository.isSyncing
 
-    private val _syncError = MutableSharedFlow<String>()
-    val syncError: SharedFlow<String> = _syncError.asSharedFlow()
+    private val _syncError = MutableSharedFlow<UiText>()
+    val syncError: SharedFlow<UiText> = _syncError.asSharedFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<NotesUiState> = _filter
@@ -146,7 +150,12 @@ class NotesViewModel @Inject constructor(
                     // Sync complete; Room Flow will auto-update the UI
                 },
                 onFailure = { error ->
-                    _syncError.emit(error.message ?: "Sync error")
+                    val message = ConnectionErrorMessages.describe(
+                        error,
+                        clientCertDiagnostics,
+                        ConnectionErrorMessages.Screen.APP
+                    ) ?: UiText.Raw(error.message ?: "Sync error")
+                    _syncError.emit(message)
                 }
             )
         }

@@ -1,5 +1,8 @@
 package com.keepnc.ui.auth
 
+import com.keepnc.data.remote.HttpStatusException
+import com.keepnc.data.tls.AccessDeniedReason
+import com.keepnc.data.tls.FakeClientCertDiagnostics
 import androidx.lifecycle.SavedStateHandle
 import com.google.gson.Gson
 import com.keepnc.R
@@ -46,6 +49,7 @@ class LoginViewModelTest {
     private lateinit var fakeDao: FakeNoteDao
     private lateinit var fakeApi: FakeNotesApi
     private lateinit var repository: NotesRepository
+    private val diagnostics = FakeClientCertDiagnostics()
 
     @Before
     fun setUp() {
@@ -89,7 +93,8 @@ class LoginViewModelTest {
             server = "https://cloud.example.com",
             loginName = "john_doe",
             appPassword = "secret-token"
-        )
+        ),
+        val initError: Exception? = null
     ) : LoginFlowService(OkHttpClient(), Gson()) {
 
         var initiateCalled = false
@@ -98,6 +103,7 @@ class LoginViewModelTest {
 
         override suspend fun initiateLoginFlow(serverUrl: String): LoginFlowInitResponse {
             initiateCalled = true
+            initError?.let { throw it }
             return initResponse
         }
 
@@ -117,7 +123,7 @@ class LoginViewModelTest {
     @Test
     fun `startLoginFlow with empty URL sets error state`() = runTest {
         val fakeService = FakeLoginFlowService()
-        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle())
+        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle(), diagnostics)
 
         viewModel.startLoginFlow("")
 
@@ -129,7 +135,7 @@ class LoginViewModelTest {
     @Test
     fun `startLoginFlow with invalid protocol sets error state`() = runTest {
         val fakeService = FakeLoginFlowService()
-        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle())
+        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle(), diagnostics)
 
         viewModel.startLoginFlow("ftp://cloud.example.com")
 
@@ -142,7 +148,7 @@ class LoginViewModelTest {
     fun `startLoginFlow happy path transitions to WaitingForAuthorization then Success`() = runTest {
         val fakeService = FakeLoginFlowService()
         val savedStateHandle = SavedStateHandle()
-        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, savedStateHandle)
+        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, savedStateHandle, diagnostics)
 
         viewModel.startLoginFlow("https://cloud.example.com")
         advanceUntilIdle()
@@ -159,7 +165,7 @@ class LoginViewModelTest {
     @Test
     fun `handleDeepLink with valid credentials saves credentials and emits Success`() = runTest {
         val fakeService = FakeLoginFlowService()
-        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle())
+        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle(), diagnostics)
 
         val uriString = "nc://login/server:https%3A%2F%2Fcloud.example.com&user:alice&password:app-pass-789"
         val handled = viewModel.handleDeepLink(uriString)
@@ -174,7 +180,7 @@ class LoginViewModelTest {
     @Test
     fun `handleDeepLink with invalid URI returns false without changing state`() = runTest {
         val fakeService = FakeLoginFlowService()
-        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle())
+        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle(), diagnostics)
 
         val handled = viewModel.handleDeepLink("https://invalid.com")
         advanceUntilIdle()
@@ -187,7 +193,7 @@ class LoginViewModelTest {
     @Test
     fun `cancelLoginFlow cancels active polling and returns to Idle`() = runTest {
         val fakeService = FakeLoginFlowService()
-        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle())
+        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle(), diagnostics)
 
         viewModel.startLoginFlow("https://cloud.example.com")
         viewModel.cancelLoginFlow()
@@ -209,7 +215,7 @@ class LoginViewModelTest {
             )
         )
 
-        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, savedState)
+        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, savedState, diagnostics)
         advanceUntilIdle()
 
         assertTrue(fakeService.pollCalled)
@@ -220,7 +226,7 @@ class LoginViewModelTest {
     @Test
     fun `when saveCredentials fails during login, loginState transitions to Error`() = runTest {
         val fakeService = FakeLoginFlowService()
-        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle())
+        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle(), diagnostics)
         fakeTokenStorage.shouldFailSave = true
 
         viewModel.startLoginFlow("https://cloud.example.com")
@@ -230,6 +236,46 @@ class LoginViewModelTest {
         val errorState = viewModel.loginState.value as LoginState.Error
         assertEquals(R.string.login_error_save_credentials, errorState.messageRes)
         assertFalse(viewModel.isLoggedIn())
+    }
+
+    @Test
+    fun `HTTP 403 when starting login is explained as a client certificate problem`() = runTest {
+        val fakeService = FakeLoginFlowService(initError = HttpStatusException(403, "Server returned 403: Forbidden"))
+        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle(), diagnostics)
+
+        viewModel.startLoginFlow("https://cloud.example.com")
+        advanceUntilIdle()
+
+        val errorState = viewModel.loginState.value as LoginState.Error
+        assertEquals(R.string.client_cert_error_none_login, errorState.messageRes)
+        assertEquals(1, diagnostics.calls)
+    }
+
+    @Test
+    fun `HTTP 403 with rejected certificate passes the alias to the message`() = runTest {
+        diagnostics.reason = AccessDeniedReason.CertificateRejected("my-cert")
+        val fakeService = FakeLoginFlowService(initError = HttpStatusException(403, "Server returned 403: Forbidden"))
+        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle(), diagnostics)
+
+        viewModel.startLoginFlow("https://cloud.example.com")
+        advanceUntilIdle()
+
+        val errorState = viewModel.loginState.value as LoginState.Error
+        assertEquals(R.string.client_cert_error_rejected, errorState.messageRes)
+        assertEquals(listOf("my-cert"), errorState.formatArgs)
+    }
+
+    @Test
+    fun `other server errors keep the raw message`() = runTest {
+        val fakeService = FakeLoginFlowService(initError = HttpStatusException(500, "Server returned 500: Oops"))
+        val viewModel = LoginViewModel(fakeService, fakeTokenStorage, repository, SavedStateHandle(), diagnostics)
+
+        viewModel.startLoginFlow("https://cloud.example.com")
+        advanceUntilIdle()
+
+        val errorState = viewModel.loginState.value as LoginState.Error
+        assertEquals("Server returned 500: Oops", errorState.message)
+        assertEquals(null, errorState.messageRes)
     }
 
     private class FakeNoteDao : NoteDao {

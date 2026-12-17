@@ -10,6 +10,9 @@ import com.keepnc.data.auth.LoginFlowService
 import com.keepnc.data.auth.TokenStorage
 import com.keepnc.data.remote.ServerUrlUtils
 import com.keepnc.data.repository.NotesRepository
+import com.keepnc.data.tls.ClientCertDiagnostics
+import com.keepnc.ui.UiText
+import com.keepnc.ui.tls.ConnectionErrorMessages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -33,7 +36,8 @@ class LoginViewModel @Inject constructor(
     private val loginFlowService: LoginFlowService,
     private val tokenStorage: TokenStorage,
     private val repository: NotesRepository,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    private val clientCertDiagnostics: ClientCertDiagnostics
 ) : ViewModel() {
 
     private val _loginState = MutableStateFlow<LoginState>(LoginState.Idle)
@@ -104,10 +108,18 @@ class LoginViewModel @Inject constructor(
                 // Job was cancelled by user
             } catch (e: Exception) {
                 clearPollingState()
-                _loginState.value = LoginState.Error(message = e.message)
+                _loginState.value = errorStateFor(e)
             }
         }
     }
+
+    /** Maps an exception to an error state, with a helpful message for TLS / certificate problems. */
+    private suspend fun errorStateFor(e: Exception): LoginState.Error =
+        when (val text = ConnectionErrorMessages.describe(e, clientCertDiagnostics, ConnectionErrorMessages.Screen.LOGIN)) {
+            is UiText.Resource -> LoginState.Error(messageRes = text.resId, formatArgs = text.args)
+            is UiText.Raw -> LoginState.Error(message = text.text)
+            null -> LoginState.Error(message = e.message)
+        }
 
     private fun startPolling(serverUrl: String, endpoint: String, token: String) {
         pollingJob?.cancel()
@@ -132,7 +144,7 @@ class LoginViewModel @Inject constructor(
                 // Expected when job cancelled or deep link intercepted
             } catch (e: Exception) {
                 clearPollingState()
-                _loginState.value = LoginState.Error(message = e.message)
+                _loginState.value = errorStateFor(e)
             }
         }
     }

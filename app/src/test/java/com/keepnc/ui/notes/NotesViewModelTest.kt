@@ -1,5 +1,13 @@
 package com.keepnc.ui.notes
 
+import com.keepnc.R
+import com.keepnc.data.tls.FakeClientCertDiagnostics
+import com.keepnc.ui.UiText
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.HttpException
+import retrofit2.Response
 import com.keepnc.data.auth.TokenStorage
 import com.keepnc.data.local.NoteDao
 import com.keepnc.data.local.NoteEntity
@@ -34,6 +42,7 @@ class NotesViewModelTest {
     private lateinit var fakeApi: FakeNotesApi
     private lateinit var repository: NotesRepository
     private lateinit var viewModel: NotesViewModel
+    private val diagnostics = FakeClientCertDiagnostics()
 
     @Before
     fun setUp() {
@@ -51,7 +60,7 @@ class NotesViewModelTest {
         repository = NotesRepository(fakeDao, fakeApi, dummyTokenStorage).apply {
             ioDispatcher = testDispatcher
         }
-        viewModel = NotesViewModel(repository)
+        viewModel = NotesViewModel(repository, diagnostics)
     }
 
     @After
@@ -157,8 +166,38 @@ class NotesViewModelTest {
         override suspend fun clearAll() { notes.clear() }
     }
 
+    @Test
+    fun `sync rejected with HTTP 403 emits client certificate hint`() = runTest {
+        fakeApi.getNotesError = HttpException(Response.error<Any>(403, "".toResponseBody()))
+        val vm = NotesViewModel(repository, diagnostics)
+        val errors = mutableListOf<UiText>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.syncError.collect { errors += it }
+        }
+
+        advanceUntilIdle()
+
+        assertEquals(listOf<UiText>(UiText.Resource(R.string.client_cert_error_none_app)), errors)
+    }
+
+    @Test
+    fun `other sync errors keep the raw message`() = runTest {
+        fakeApi.getNotesError = java.io.IOException("Network is unreachable")
+        val vm = NotesViewModel(repository, diagnostics)
+        val errors = mutableListOf<UiText>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.syncError.collect { errors += it }
+        }
+
+        advanceUntilIdle()
+
+        assertEquals(listOf<UiText>(UiText.Raw("Network is unreachable")), errors)
+        assertEquals(0, diagnostics.calls)
+    }
+
     private class FakeNotesApi : NotesApi {
-        override suspend fun getNotes(): List<NoteDto> = emptyList()
+        var getNotesError: Throwable? = null
+        override suspend fun getNotes(): List<NoteDto> = getNotesError?.let { throw it } ?: emptyList()
         override suspend fun getNote(id: Long): NoteDto = NoteDto(id = id)
         override suspend fun createNote(note: NoteCreateRequest): NoteDto = NoteDto(id = 999L)
         override suspend fun updateNote(id: Long, note: NoteUpdateRequest): NoteDto = NoteDto(id = id)

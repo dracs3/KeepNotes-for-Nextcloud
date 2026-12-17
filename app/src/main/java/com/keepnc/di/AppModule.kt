@@ -11,7 +11,9 @@ import com.keepnc.data.remote.AuthInterceptor
 import com.keepnc.data.remote.NotesApi
 import com.keepnc.data.settings.SettingsStorage
 import com.keepnc.data.tls.AndroidKeyChainSource
+import com.keepnc.data.tls.ClientCertDiagnostics
 import com.keepnc.data.tls.ClientCertKeyManager
+import com.keepnc.data.tls.ClientCertManager
 import com.keepnc.data.tls.ClientCertTls
 import com.keepnc.data.tls.KeyChainSource
 import dagger.Module
@@ -60,6 +62,9 @@ object AppModule {
     @Provides
     @Singleton
     fun provideKeyChainSource(source: AndroidKeyChainSource): KeyChainSource = source
+
+    @Provides
+    fun provideClientCertDiagnostics(manager: ClientCertManager): ClientCertDiagnostics = manager
 
     /**
      * TLS configuration shared by both OkHttp clients: platform trust manager (honours

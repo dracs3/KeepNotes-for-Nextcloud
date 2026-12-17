@@ -171,4 +171,9 @@
     <string name="client_cert_remove">Quitar</string>
     <string name="client_cert_removed">Certificado de cliente quitado</string>
     <string name="client_cert_dialog_message">En uso: %1$s</string>
+    <string name="client_cert_error_none_login">El servidor denegó el acceso (HTTP 403). Si exige un certificado de cliente, elige uno en «Opciones avanzadas».</string>
+    <string name="client_cert_error_none_app">El servidor denegó el acceso (HTTP 403). Si exige un certificado de cliente, elige uno en Ajustes.</string>
+    <string name="client_cert_error_unavailable">El certificado de cliente «%1$s» ya no está disponible (eliminado o acceso revocado). Vuelve a elegirlo.</string>
+    <string name="client_cert_error_rejected">El servidor denegó el acceso aunque se envió el certificado de cliente «%1$s» (HTTP 403). Comprueba que el servidor acepte este certificado.</string>
+    <string name="error_tls_failed">Falló la conexión segura: %1$s. Comprueba el certificado del servidor y, si es necesario, tu certificado de cliente.</string>
 </resources>

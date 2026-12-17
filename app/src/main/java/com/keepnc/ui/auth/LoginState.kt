@@ -21,9 +21,13 @@ sealed class LoginState {
     /** Credentials received and saved. Navigate to main screen. */
     object Success : LoginState()
 
-    /** Something went wrong. Show localized [messageRes] or fallback [message] to the user. */
+    /**
+     * Something went wrong. Show localized [messageRes] (formatted with [formatArgs])
+     * or fallback [message] to the user.
+     */
     data class Error(
         val message: String? = null,
-        @StringRes val messageRes: Int? = null
+        @StringRes val messageRes: Int? = null,
+        val formatArgs: List<String> = emptyList()
     ) : LoginState()
 }

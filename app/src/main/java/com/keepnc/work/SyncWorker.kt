@@ -12,6 +12,7 @@ import com.keepnc.data.auth.TokenStorage
 import com.keepnc.data.repository.NotesRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import retrofit2.HttpException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -44,9 +45,14 @@ class SyncWorker @AssistedInject constructor(
 
         return repository.syncWithServer().fold(
             onSuccess = { Result.success() },
-            onFailure = {
-                // Retry up to 3 times with exponential backoff (WorkManager handles this automatically)
-                if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
+            onFailure = { error ->
+                when {
+                    // Access denied (e.g. missing client certificate): retrying will not help
+                    error is HttpException && error.code() in NON_RETRYABLE_HTTP_CODES -> Result.failure()
+                    // Retry up to 3 times with exponential backoff (WorkManager handles this automatically)
+                    runAttemptCount < MAX_RETRIES -> Result.retry()
+                    else -> Result.failure()
+                }
             }
         )
     }
@@ -56,6 +62,7 @@ class SyncWorker @AssistedInject constructor(
         const val WORK_NAME_PERIODIC = "keepnc_sync_periodic"
         const val WORK_NAME_ONE_TIME = "keepnc_sync_once"
         private const val MAX_RETRIES = 3
+        private val NON_RETRYABLE_HTTP_CODES = setOf(401, 403)
 
         private val networkConstraint = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)

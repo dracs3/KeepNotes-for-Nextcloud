@@ -171,4 +171,9 @@
     <string name="client_cert_remove">Удалить</string>
     <string name="client_cert_removed">Клиентский сертификат удалён</string>
     <string name="client_cert_dialog_message">Используется: %1$s</string>
+    <string name="client_cert_error_none_login">Сервер отказал в доступе (HTTP 403). Если он требует клиентский сертификат, выберите его в разделе «Дополнительные параметры».</string>
+    <string name="client_cert_error_none_app">Сервер отказал в доступе (HTTP 403). Если он требует клиентский сертификат, выберите его в настройках.</string>
+    <string name="client_cert_error_unavailable">Клиентский сертификат «%1$s» больше недоступен (удалён или доступ отозван). Выберите его снова.</string>
+    <string name="client_cert_error_rejected">Сервер отказал в доступе, хотя клиентский сертификат «%1$s» был отправлен (HTTP 403). Проверьте, принимает ли сервер этот сертификат.</string>
+    <string name="error_tls_failed">Не удалось установить защищённое соединение: %1$s. Проверьте сертификат сервера и, при необходимости, ваш клиентский сертификат.</string>
 </resources>

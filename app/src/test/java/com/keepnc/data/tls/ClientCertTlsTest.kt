@@ -1,6 +1,5 @@
 package com.keepnc.data.tls
 
-import com.keepnc.data.settings.SettingsStorage
 import kotlinx.coroutines.runBlocking
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
@@ -82,7 +81,7 @@ class ClientCertTlsTest {
             clientTrust
         )
         val pool = ConnectionPool()
-        manager = ClientCertManager(settings, tls, pool)
+        manager = ClientCertManager(settings, tls, pool, keyChain)
 
         // Same setup as both clients in AppModule
         client = OkHttpClient.Builder()
@@ -169,15 +168,6 @@ class ClientCertTlsTest {
         }
         return SSLContext.getInstance("TLS").apply {
             init(arrayOf(serverKeyManager), arrayOf(acceptAnyClient), null)
-        }
-    }
-
-    /** SettingsStorage replacement that keeps the alias in memory. */
-    private class InMemorySettings : SettingsStorage() {
-        private var alias: String? = null
-        override fun getClientCertAlias(): String? = alias
-        override fun setClientCertAlias(alias: String?) {
-            this.alias = alias?.takeIf { it.isNotBlank() }
         }
     }
 }
