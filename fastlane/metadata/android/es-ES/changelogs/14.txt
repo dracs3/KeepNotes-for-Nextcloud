@@ -1,0 +1,3 @@
+- Añadida la opción «Compartir en Nextcloud» en el menú de la nota para abrir su panel de uso compartido directamente en Nextcloud Files en el navegador (teniendo en cuenta la carpeta de notas y la categoría).
+- Añadido un interruptor en «Ajustes → Notas y editor» para mostrar u ocultar esta opción (desactivada por defecto para mantener el menú limpio).
+- Actualizadas las capturas de pantalla de la aplicación en los 6 idiomas compatibles.

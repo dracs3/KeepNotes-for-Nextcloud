@@ -1,0 +1,3 @@
+- Added an optional "Share in Nextcloud" action in the note menu that opens the note's sharing panel directly in Nextcloud Files in your browser (automatically matching your server's Notes folder and note category).
+- Added a Settings toggle under Notes & Editor to enable or hide "Share in Nextcloud" (disabled by default to keep the menu uncluttered).
+- Updated app screenshots across all 6 supported languages.

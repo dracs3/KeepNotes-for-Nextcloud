@@ -1,0 +1,3 @@
+- Optionale Aktion „In Nextcloud teilen“ im Notizmenü hinzugefügt, die das Teilen-Fenster der Notiz direkt in Nextcloud Files im Browser öffnet (unter Berücksichtigung des konfigurierten Notizen-Ordners und der Kategorie).
+- Schalter unter „Einstellungen → Notizen & Editor“ hinzugefügt, um „In Nextcloud teilen“ ein- oder auszublenden (standardmäßig deaktiviert, damit das Menü übersichtlich bleibt).
+- App-Screenshots für alle 6 unterstützten Sprachen aktualisiert.

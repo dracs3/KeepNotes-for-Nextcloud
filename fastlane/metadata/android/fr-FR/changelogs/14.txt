@@ -1,0 +1,3 @@
+- Ajout d'une option « Partager dans Nextcloud » dans le menu de la note pour ouvrir son panneau de partage dans Nextcloud Files dans le navigateur (en tenant compte du dossier Notes et de la catégorie).
+- Ajout d'un interrupteur dans « Paramètres → Notes et éditeur » pour activer ou masquer cette option (désactivée par défaut pour garder un menu épuré).
+- Mise à jour des captures d'écran de l'application dans les 6 langues prises en charge.
