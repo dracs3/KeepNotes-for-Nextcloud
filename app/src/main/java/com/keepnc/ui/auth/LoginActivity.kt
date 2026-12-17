@@ -2,6 +2,7 @@ package com.keepnc.ui.auth
 
 import android.content.Intent
 import android.os.Bundle
+import android.security.KeyChain
 import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -12,10 +13,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.snackbar.Snackbar
 import com.keepnc.R
+import com.keepnc.data.tls.ClientCertManager
 import com.keepnc.databinding.ActivityLoginBinding
 import com.keepnc.ui.MainActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 /**
  * Entry point for authentication.
@@ -35,6 +38,9 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLoginBinding
     private val viewModel: LoginViewModel by viewModels()
 
+    @Inject
+    lateinit var clientCertManager: ClientCertManager
+
     /** Tracks the last opened URL to prevent re-opening Custom Tabs on every lifecycle resume. */
     private var lastLaunchedLoginUrl: String? = null
 
@@ -52,6 +58,7 @@ class LoginActivity : AppCompatActivity() {
 
         setupClickListeners()
         observeLoginState()
+        observeClientCert()
 
         handleDeepLinkIntent(intent)
     }
@@ -88,6 +95,19 @@ class LoginActivity : AppCompatActivity() {
             lastLaunchedLoginUrl?.let { url ->
                 openInCustomTab(url)
             }
+        }
+
+        binding.btnClientCert.setOnClickListener {
+            chooseClientCertificate()
+        }
+        binding.btnClientCert.setOnLongClickListener {
+            if (clientCertManager.getSelectedAlias() != null) {
+                lifecycleScope.launch {
+                    clientCertManager.setSelectedAlias(null)
+                    Snackbar.make(binding.root, R.string.login_client_cert_removed, Snackbar.LENGTH_SHORT).show()
+                }
+            }
+            true
         }
 
         binding.btnCancelLogin.setOnClickListener {
@@ -156,6 +176,43 @@ class LoginActivity : AppCompatActivity() {
                 Snackbar.make(binding.root, text, Snackbar.LENGTH_LONG).show()
             }
         }
+    }
+
+    private fun observeClientCert() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                clientCertManager.selectedAlias.collect { alias ->
+                    binding.btnClientCert.text = if (alias != null) {
+                        getString(R.string.login_client_cert_selected, alias)
+                    } else {
+                        getString(R.string.login_client_cert_choose)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Shows the system dialog listing the certificates installed under
+     * "VPN & app user certificates". Choosing one also grants this app access to its key.
+     */
+    private fun chooseClientCertificate() {
+        val serverUri = binding.etServerUrl.text?.toString()?.trim()
+            ?.takeIf { it.startsWith("https://", ignoreCase = true) }
+            ?.toUri()
+        KeyChain.choosePrivateKeyAlias(
+            this,
+            { alias ->
+                // Called on a binder thread; null means the user cancelled -> keep the current choice
+                if (alias != null) {
+                    lifecycleScope.launch { clientCertManager.setSelectedAlias(alias) }
+                }
+            },
+            null, // any key type
+            null, // any issuer
+            serverUri, // lets the dialog show which server asks for the certificate
+            clientCertManager.getSelectedAlias()
+        )
     }
 
     private fun openInCustomTab(url: String) {

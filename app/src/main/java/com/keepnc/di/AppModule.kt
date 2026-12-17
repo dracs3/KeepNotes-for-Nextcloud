@@ -9,11 +9,17 @@ import com.keepnc.data.local.AppDatabase
 import com.keepnc.data.local.NoteDao
 import com.keepnc.data.remote.AuthInterceptor
 import com.keepnc.data.remote.NotesApi
+import com.keepnc.data.settings.SettingsStorage
+import com.keepnc.data.tls.AndroidKeyChainSource
+import com.keepnc.data.tls.ClientCertKeyManager
+import com.keepnc.data.tls.ClientCertTls
+import com.keepnc.data.tls.KeyChainSource
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -44,15 +50,48 @@ object AppModule {
     fun provideGson(): Gson = Gson()
 
     /**
+     * One connection pool shared by both OkHttp clients, so a single
+     * [ConnectionPool.evictAll] drops every connection after the client certificate changed.
+     */
+    @Provides
+    @Singleton
+    fun provideConnectionPool(): ConnectionPool = ConnectionPool()
+
+    @Provides
+    @Singleton
+    fun provideKeyChainSource(source: AndroidKeyChainSource): KeyChainSource = source
+
+    /**
+     * TLS configuration shared by both OkHttp clients: platform trust manager (honours
+     * network_security_config.xml, i.e. system + user-installed CAs) plus the optional
+     * client certificate selected by the user (mTLS).
+     */
+    @Provides
+    @Singleton
+    fun provideClientCertTls(
+        settingsStorage: SettingsStorage,
+        keyChainSource: KeyChainSource
+    ): ClientCertTls = ClientCertTls(
+        ClientCertKeyManager(
+            aliasProvider = { settingsStorage.getClientCertAlias() },
+            keyChain = keyChainSource
+        )
+    )
+
+    /**
      * Unauthenticated OkHttpClient — used by LoginFlowService, which runs before credentials exist.
-     * Note: Relies on Android's default platform TrustManager, which honors
-     * network_security_config.xml (system + user-installed CAs for self-signed certificates).
+     * Still presents the client certificate: mTLS-protected servers reject Login Flow v2 without it.
      */
     @Provides
     @Singleton
     @Named("unauthenticated")
-    fun provideUnauthenticatedOkHttpClient(): OkHttpClient =
+    fun provideUnauthenticatedOkHttpClient(
+        clientCertTls: ClientCertTls,
+        connectionPool: ConnectionPool
+    ): OkHttpClient =
         OkHttpClient.Builder()
+            .connectionPool(connectionPool)
+            .sslSocketFactory(clientCertTls.socketFactory, clientCertTls.trustManager)
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(
@@ -68,13 +107,18 @@ object AppModule {
 
     /**
      * Authenticated OkHttpClient — used by Retrofit to call Notes API.
-     * Note: Relies on Android's default platform TrustManager, which honors
-     * network_security_config.xml (system + user-installed CAs for self-signed certificates).
+     * Uses the same TLS configuration (trust + client certificate) as the unauthenticated client.
      */
     @Provides
     @Singleton
-    fun provideOkHttpClient(authInterceptor: AuthInterceptor): OkHttpClient =
+    fun provideOkHttpClient(
+        authInterceptor: AuthInterceptor,
+        clientCertTls: ClientCertTls,
+        connectionPool: ConnectionPool
+    ): OkHttpClient =
         OkHttpClient.Builder()
+            .connectionPool(connectionPool)
+            .sslSocketFactory(clientCertTls.socketFactory, clientCertTls.trustManager)
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(authInterceptor)

@@ -159,4 +159,7 @@
     <string name="settings_section_about">About</string>
     <string name="settings_app_version">Version %1$s</string>
     <string name="settings_server_url">Connected server</string>
+    <string name="login_client_cert_choose">Use client certificate…</string>
+    <string name="login_client_cert_selected">Client certificate: %1$s</string>
+    <string name="login_client_cert_removed">Client certificate removed</string>
 </resources>

@@ -159,4 +159,7 @@
     <string name="settings_section_about">Über KeepNotes</string>
     <string name="settings_app_version">Version %1$s</string>
     <string name="settings_server_url">Verbundener Server</string>
+    <string name="login_client_cert_choose">Client-Zertifikat verwenden…</string>
+    <string name="login_client_cert_selected">Client-Zertifikat: %1$s</string>
+    <string name="login_client_cert_removed">Client-Zertifikat entfernt</string>
 </resources>
