@@ -192,6 +192,36 @@ class SettingsStorageTest {
         assertFalse(fakePrefs.getBoolean(SettingsStorage.KEY_SHOW_SHARE_IN_NEXTCLOUD, true))
     }
 
+    @Test
+    fun `client certificate alias is null by default`() {
+        assertEquals(null, storage.getClientCertAlias())
+        assertEquals(null, storage.clientCertAlias.value)
+    }
+
+    @Test
+    fun `setClientCertAlias stores alias and updates stateflow`() {
+        storage.setClientCertAlias("my-cert")
+
+        assertEquals("my-cert", storage.getClientCertAlias())
+        assertEquals("my-cert", storage.clientCertAlias.value)
+        assertEquals("my-cert", fakePrefs.getString(SettingsStorage.KEY_CLIENT_CERT_ALIAS, null))
+    }
+
+    @Test
+    fun `setClientCertAlias with null or blank removes the selection`() {
+        storage.setClientCertAlias("my-cert")
+        storage.setClientCertAlias(null)
+
+        assertEquals(null, storage.getClientCertAlias())
+        assertEquals(null, storage.clientCertAlias.value)
+        assertFalse(fakePrefs.contains(SettingsStorage.KEY_CLIENT_CERT_ALIAS))
+
+        storage.setClientCertAlias("my-cert")
+        storage.setClientCertAlias("   ")
+        assertEquals(null, storage.getClientCertAlias())
+        assertFalse(fakePrefs.contains(SettingsStorage.KEY_CLIENT_CERT_ALIAS))
+    }
+
     private class FakeSharedPreferences : SharedPreferences {
         private val values = mutableMapOf<String, Any?>()
 
