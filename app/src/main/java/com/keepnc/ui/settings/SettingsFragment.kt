@@ -10,12 +10,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.keepnc.R
 import com.keepnc.data.auth.BiometricAuthHelper
 import com.keepnc.data.settings.AppLanguage
 import com.keepnc.data.settings.AppTheme
 import com.keepnc.data.settings.FontSizePreset
 import com.keepnc.databinding.FragmentSettingsBinding
+import com.keepnc.ui.tls.ClientCertPicker
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -96,6 +98,10 @@ class SettingsFragment : Fragment() {
             showLanguageDialog()
         }
 
+        binding.rowClientCert.setOnClickListener {
+            onClientCertClicked()
+        }
+
         binding.rowAppLock.setOnClickListener {
             val currentlyEnabled = binding.switchAppLock.isChecked
             if (!currentlyEnabled) {
@@ -127,6 +133,38 @@ class SettingsFragment : Fragment() {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Without a certificate: open the system picker directly.
+     * With one: offer to change or remove it.
+     */
+    private fun onClientCertClicked() {
+        val current = viewModel.clientCertAlias.value
+        if (current == null) {
+            pickClientCert(null)
+            return
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.client_cert_title)
+            .setMessage(getString(R.string.client_cert_dialog_message, current))
+            .setPositiveButton(R.string.client_cert_change) { _, _ -> pickClientCert(current) }
+            .setNeutralButton(R.string.client_cert_remove) { _, _ ->
+                viewModel.setClientCertAlias(null)
+                Snackbar.make(binding.root, R.string.client_cert_removed, Snackbar.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun pickClientCert(currentAlias: String?) {
+        ClientCertPicker.pick(
+            activity = requireActivity(),
+            serverUrl = viewModel.serverUrl,
+            currentAlias = currentAlias
+        ) { alias ->
+            viewModel.setClientCertAlias(alias)
         }
     }
 
@@ -242,6 +280,12 @@ class SettingsFragment : Fragment() {
                 launch {
                     viewModel.appLockEnabled.collect { isChecked ->
                         binding.switchAppLock.isChecked = isChecked
+                    }
+                }
+                launch {
+                    viewModel.clientCertAlias.collect { alias ->
+                        binding.tvClientCertValue.text =
+                            alias ?: getString(R.string.client_cert_settings_none)
                     }
                 }
             }

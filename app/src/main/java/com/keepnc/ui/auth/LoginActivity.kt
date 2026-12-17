@@ -2,7 +2,6 @@ package com.keepnc.ui.auth
 
 import android.content.Intent
 import android.os.Bundle
-import android.security.KeyChain
 import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -16,6 +15,7 @@ import com.keepnc.R
 import com.keepnc.data.tls.ClientCertManager
 import com.keepnc.databinding.ActivityLoginBinding
 import com.keepnc.ui.MainActivity
+import com.keepnc.ui.tls.ClientCertPicker
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -44,6 +44,9 @@ class LoginActivity : AppCompatActivity() {
     /** Tracks the last opened URL to prevent re-opening Custom Tabs on every lifecycle resume. */
     private var lastLaunchedLoginUrl: String? = null
 
+    /** Whether the "Advanced options" card is expanded (survives rotation). */
+    private var advancedExpanded = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -55,6 +58,11 @@ class LoginActivity : AppCompatActivity() {
 
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Expand advanced options when restoring, or when a certificate is already configured
+        advancedExpanded = savedInstanceState?.getBoolean(KEY_ADVANCED_EXPANDED)
+            ?: (clientCertManager.getSelectedAlias() != null)
+        updateAdvancedVisibility()
 
         setupClickListeners()
         observeLoginState()
@@ -97,17 +105,24 @@ class LoginActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnClientCert.setOnClickListener {
-            chooseClientCertificate()
+        binding.btnAdvanced.setOnClickListener {
+            advancedExpanded = !advancedExpanded
+            updateAdvancedVisibility()
         }
-        binding.btnClientCert.setOnLongClickListener {
-            if (clientCertManager.getSelectedAlias() != null) {
-                lifecycleScope.launch {
-                    clientCertManager.setSelectedAlias(null)
-                    Snackbar.make(binding.root, R.string.login_client_cert_removed, Snackbar.LENGTH_SHORT).show()
-                }
+
+        binding.btnClientCertChoose.setOnClickListener {
+            ClientCertPicker.pick(
+                activity = this,
+                serverUrl = binding.etServerUrl.text?.toString(),
+                currentAlias = clientCertManager.getSelectedAlias()
+            ) { alias ->
+                clientCertManager.setSelectedAliasAsync(alias)
             }
-            true
+        }
+
+        binding.btnClientCertRemove.setOnClickListener {
+            clientCertManager.setSelectedAliasAsync(null)
+            Snackbar.make(binding.root, R.string.client_cert_removed, Snackbar.LENGTH_SHORT).show()
         }
 
         binding.btnCancelLogin.setOnClickListener {
@@ -134,6 +149,7 @@ class LoginActivity : AppCompatActivity() {
         binding.tilServerUrl.isEnabled = true
         binding.btnLogin.visibility = View.VISIBLE
         binding.btnLogin.isEnabled = true
+        setClientCertControlsEnabled(true)
 
         when (state) {
             is LoginState.Idle -> {
@@ -144,6 +160,7 @@ class LoginActivity : AppCompatActivity() {
                 binding.progressBar.visibility = View.VISIBLE
                 binding.tilServerUrl.isEnabled = false
                 binding.btnLogin.isEnabled = false
+                setClientCertControlsEnabled(false)
             }
 
             is LoginState.WaitingForAuthorization -> {
@@ -153,6 +170,7 @@ class LoginActivity : AppCompatActivity() {
                 binding.layoutWaitingActions.visibility = View.VISIBLE
                 binding.tilServerUrl.isEnabled = false
                 binding.btnLogin.visibility = View.GONE
+                setClientCertControlsEnabled(false)
 
                 // Only launch Custom Tab once per URL to avoid re-opening on every resume
                 if (lastLaunchedLoginUrl != state.loginUrl) {
@@ -182,37 +200,26 @@ class LoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 clientCertManager.selectedAlias.collect { alias ->
-                    binding.btnClientCert.text = if (alias != null) {
-                        getString(R.string.login_client_cert_selected, alias)
-                    } else {
-                        getString(R.string.login_client_cert_choose)
-                    }
+                    binding.tvClientCertValue.text = alias ?: getString(R.string.client_cert_login_hint)
+                    binding.btnClientCertChoose.setText(
+                        if (alias != null) R.string.client_cert_change else R.string.client_cert_choose
+                    )
+                    binding.btnClientCertRemove.visibility = if (alias != null) View.VISIBLE else View.GONE
                 }
             }
         }
     }
 
-    /**
-     * Shows the system dialog listing the certificates installed under
-     * "VPN & app user certificates". Choosing one also grants this app access to its key.
-     */
-    private fun chooseClientCertificate() {
-        val serverUri = binding.etServerUrl.text?.toString()?.trim()
-            ?.takeIf { it.startsWith("https://", ignoreCase = true) }
-            ?.toUri()
-        KeyChain.choosePrivateKeyAlias(
-            this,
-            { alias ->
-                // Called on a binder thread; null means the user cancelled -> keep the current choice
-                if (alias != null) {
-                    lifecycleScope.launch { clientCertManager.setSelectedAlias(alias) }
-                }
-            },
-            null, // any key type
-            null, // any issuer
-            serverUri, // lets the dialog show which server asks for the certificate
-            clientCertManager.getSelectedAlias()
+    private fun updateAdvancedVisibility() {
+        binding.layoutClientCert.visibility = if (advancedExpanded) View.VISIBLE else View.GONE
+        binding.btnAdvanced.setText(
+            if (advancedExpanded) R.string.login_advanced_hide else R.string.login_advanced_show
         )
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_ADVANCED_EXPANDED, advancedExpanded)
     }
 
     private fun openInCustomTab(url: String) {
@@ -222,8 +229,18 @@ class LoginActivity : AppCompatActivity() {
             .launchUrl(this, url.toUri())
     }
 
+    /** The certificate must not change while a login flow is running. */
+    private fun setClientCertControlsEnabled(enabled: Boolean) {
+        binding.btnClientCertChoose.isEnabled = enabled
+        binding.btnClientCertRemove.isEnabled = enabled
+    }
+
     private fun startMainActivity() {
         startActivity(Intent(this, MainActivity::class.java))
         finish()
+    }
+
+    private companion object {
+        const val KEY_ADVANCED_EXPANDED = "login_advanced_expanded"
     }
 }

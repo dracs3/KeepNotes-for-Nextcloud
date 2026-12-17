@@ -159,4 +159,16 @@
     <string name="settings_section_about">О приложении</string>
     <string name="settings_app_version">Версия %1$s</string>
     <string name="settings_server_url">Подключённый сервер</string>
+
+    <!-- TLS client certificate (mTLS) -->
+    <string name="login_advanced_show">Дополнительные параметры</string>
+    <string name="login_advanced_hide">Скрыть дополнительные параметры</string>
+    <string name="client_cert_title">Клиентский сертификат</string>
+    <string name="client_cert_login_hint">Нужен, только если ваш сервер требует клиентский TLS-сертификат (mTLS).</string>
+    <string name="client_cert_settings_none">Нет – нужен, только если сервер его требует</string>
+    <string name="client_cert_choose">Выбрать</string>
+    <string name="client_cert_change">Изменить</string>
+    <string name="client_cert_remove">Удалить</string>
+    <string name="client_cert_removed">Клиентский сертификат удалён</string>
+    <string name="client_cert_dialog_message">Используется: %1$s</string>
 </resources>

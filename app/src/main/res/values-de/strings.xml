@@ -159,7 +159,16 @@
     <string name="settings_section_about">Über KeepNotes</string>
     <string name="settings_app_version">Version %1$s</string>
     <string name="settings_server_url">Verbundener Server</string>
-    <string name="login_client_cert_choose">Client-Zertifikat verwenden…</string>
-    <string name="login_client_cert_selected">Client-Zertifikat: %1$s</string>
-    <string name="login_client_cert_removed">Client-Zertifikat entfernt</string>
+
+    <!-- TLS client certificate (mTLS) -->
+    <string name="login_advanced_show">Erweiterte Optionen</string>
+    <string name="login_advanced_hide">Erweiterte Optionen ausblenden</string>
+    <string name="client_cert_title">Client-Zertifikat</string>
+    <string name="client_cert_login_hint">Nur nötig, wenn dein Server ein TLS-Client-Zertifikat (mTLS) verlangt.</string>
+    <string name="client_cert_settings_none">Keins – nur nötig, wenn dein Server eines verlangt</string>
+    <string name="client_cert_choose">Auswählen</string>
+    <string name="client_cert_change">Ändern</string>
+    <string name="client_cert_remove">Entfernen</string>
+    <string name="client_cert_removed">Client-Zertifikat entfernt</string>
+    <string name="client_cert_dialog_message">Aktuell verwendet: %1$s</string>
 </resources>

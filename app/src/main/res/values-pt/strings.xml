@@ -159,4 +159,16 @@
     <string name="settings_section_about">Sobre</string>
     <string name="settings_app_version">Versão %1$s</string>
     <string name="settings_server_url">Servidor ligado</string>
+
+    <!-- TLS client certificate (mTLS) -->
+    <string name="login_advanced_show">Opções avançadas</string>
+    <string name="login_advanced_hide">Ocultar opções avançadas</string>
+    <string name="client_cert_title">Certificado de cliente</string>
+    <string name="client_cert_login_hint">Necessário apenas se o seu servidor exigir um certificado de cliente TLS (mTLS).</string>
+    <string name="client_cert_settings_none">Nenhum – necessário apenas se o seu servidor exigir</string>
+    <string name="client_cert_choose">Escolher</string>
+    <string name="client_cert_change">Alterar</string>
+    <string name="client_cert_remove">Remover</string>
+    <string name="client_cert_removed">Certificado de cliente removido</string>
+    <string name="client_cert_dialog_message">Em uso: %1$s</string>
 </resources>

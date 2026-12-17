@@ -1,8 +1,11 @@
 package com.keepnc.data.tls
 
 import com.keepnc.data.settings.SettingsStorage
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.ConnectionPool
 import javax.inject.Inject
@@ -21,6 +24,9 @@ class ClientCertManager @Inject constructor(
     private val tls: ClientCertTls,
     private val connectionPool: ConnectionPool
 ) {
+    /** App-wide scope: a selection must be applied even if the calling screen is gone by then. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     val selectedAlias: StateFlow<String?> get() = settingsStorage.clientCertAlias
 
     fun getSelectedAlias(): String? = settingsStorage.getClientCertAlias()
@@ -33,5 +39,13 @@ class ClientCertManager @Inject constructor(
         settingsStorage.setClientCertAlias(alias)
         tls.reset()
         connectionPool.evictAll()
+    }
+
+    /**
+     * Fire-and-forget variant of [setSelectedAlias], safe to call from any thread
+     * (e.g. the binder thread of the KeyChain callback). UI updates via [selectedAlias].
+     */
+    fun setSelectedAliasAsync(alias: String?) {
+        scope.launch { setSelectedAlias(alias) }
     }
 }
