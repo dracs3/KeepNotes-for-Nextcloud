@@ -222,6 +222,18 @@ class SettingsStorageTest {
         assertFalse(fakePrefs.contains(SettingsStorage.KEY_CLIENT_CERT_ALIAS))
     }
 
+    @Test
+    fun `client certificate alias works without backing preferences`() {
+        val bare = SettingsStorage()
+
+        assertNull(bare.getClientCertAlias())
+        bare.setClientCertAlias("my-cert")
+        assertEquals("my-cert", bare.getClientCertAlias())
+        assertEquals("my-cert", bare.clientCertAlias.value)
+        bare.setClientCertAlias(null)
+        assertNull(bare.getClientCertAlias())
+    }
+
     private class FakeSharedPreferences : SharedPreferences {
         private val values = mutableMapOf<String, Any?>()
 

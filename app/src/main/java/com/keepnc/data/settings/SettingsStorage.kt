@@ -20,6 +20,7 @@ open class SettingsStorage {
     private val context: Context?
     private val injectedPrefs: SharedPreferences?
     private var inMemoryNotesPath: String? = null
+    private var inMemoryClientCertAlias: String? = null
     private val hasBackingPrefs: Boolean
         get() = injectedPrefs != null || context != null
 
@@ -204,18 +205,26 @@ open class SettingsStorage {
 
     open fun setClientCertAlias(alias: String?) {
         val clean = alias?.takeIf { it.isNotBlank() }
-        val editor = prefs.edit()
-        if (clean == null) {
-            editor.remove(KEY_CLIENT_CERT_ALIAS)
+        if (hasBackingPrefs) {
+            val editor = prefs.edit()
+            if (clean == null) {
+                editor.remove(KEY_CLIENT_CERT_ALIAS)
+            } else {
+                editor.putString(KEY_CLIENT_CERT_ALIAS, clean)
+            }
+            editor.apply()
         } else {
-            editor.putString(KEY_CLIENT_CERT_ALIAS, clean)
+            inMemoryClientCertAlias = clean
         }
-        editor.apply()
         _clientCertAlias.value = clean
     }
 
     private fun readClientCertAlias(): String? =
-        prefs.getString(KEY_CLIENT_CERT_ALIAS, null)?.takeIf { it.isNotBlank() }
+        if (hasBackingPrefs) {
+            prefs.getString(KEY_CLIENT_CERT_ALIAS, null)?.takeIf { it.isNotBlank() }
+        } else {
+            inMemoryClientCertAlias
+        }
 
     companion object {
         const val PREFS_NAME = "keepnc_user_settings"
